@@ -540,6 +540,9 @@ async function handleKcsApiResponse(url: string, body: string, postData = ''): P
       // 装備一覧が未取得、または開発後の差分が未反映でも、保有数は確定値に合わせる。
       updatedMaterial = await refreshRecord(url, requestParams) || updatedMaterial;
       updatedMaterial = await refreshMaterials(url, requestParams) || updatedMaterial;
+    } else if (pathname === '/kcsapi/api_req_kaisou/remodeling') {
+      // 改造で初期装備が増えた場合も、ゲーム側の保有数をすぐに反映する。
+      updatedMaterial = await refreshRecord(url, requestParams);
     } else if (pathname.includes('/api_req_kaisou/powerup')) {
       // 改修不成功でも素材は消費される。装備を残す指定は送信フラグに従う。
       kancolleStore.removePowerupMaterials(requestParams);

@@ -432,13 +432,14 @@ test('CDPはiframeの地図JSONを捕捉し、UI Consoleへのログと出撃照
 });
 
 
-test('装備開発の成功・失敗後に保有装備数・資源・開発資材の確定値を通知し、APIエラー時は更新しない', async () => {
+test('装備開発後と艦娘改造後に保有装備数を通知し、APIエラー時は更新しない', async () => {
   const { setupApiCapture, runtime } = loadCapture();
   const notifications = [];
   const requests = [];
   let onMessage;
   let currentBody;
   let remaining = [1000, 1000, 1000, 1000, 10, 10, 10, 10];
+  let ownedSlotItems = 21;
   runtime.mainWindow = { webContents: { send: (channel, data) => {
     if (channel === 'kancolle:material-data') notifications.push(plain(data));
   } } };
@@ -448,7 +449,7 @@ test('装備開発の成功・失敗後に保有装備数・資源・開発資�
       requests.push({ url, options });
       return { text: async () => 'svdata=' + JSON.stringify({ api_result: 1,
         api_data: url.endsWith('/record')
-          ? { api_ship: [10, 100], api_slotitem: [21, 200] }
+          ? { api_ship: [10, 100], api_slotitem: [ownedSlotItems, 200] }
           : remaining.map((value, index) => ({ api_id: index + 1, api_value: value }))
       }) };
     } }
@@ -491,6 +492,17 @@ test('装備開発の成功・失敗後に保有装備数・資源・開発資�
   assert.equal(requests.length, 4);
   assert.equal(notifications.length, 3);
   assert.equal(notifications.at(-1).slotItemCount, 21);
+
+  await receive('api_req_kaisou/remodeling', null, 0);
+  assert.equal(requests.length, 4);
+  assert.equal(notifications.length, 3);
+
+  ownedSlotItems = 23;
+  await receive('api_req_kaisou/remodeling', null);
+  assert.equal(requests.length, 5);
+  assert.equal(requests.at(-1).url, 'https://example.test/kcsapi/api_get_member/record');
+  assert.equal(notifications.length, 4);
+  assert.equal(notifications.at(-1).slotItemCount, 23);
 });
 
 test('近代化改修で素材艦・装備の消費を保有数通知へ反映し、装備を残す指定と改修不成功も扱う', async () => {

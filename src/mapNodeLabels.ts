@@ -152,7 +152,7 @@ export const MAP_NODE_LABELS: Partial<Record<string, Partial<Record<number, stri
     16: "P",
     17: "G",
     18: "",
-    19: "",
+    19: "L",
     20: "",
     21: "P"
   },
@@ -173,6 +173,8 @@ export const MAP_NODE_LABELS: Partial<Record<string, Partial<Record<number, stri
     14: "N",
     15: "O",
     16: "E",
+    17: "",
+    18: "",
     19: "O",
     20: "O"
   },
@@ -217,7 +219,8 @@ export const MAP_NODE_LABELS: Partial<Record<string, Partial<Record<number, stri
     10: "J",
     11: "K",
     12: "L",
-    13: "M"
+    13: "M",
+    14: "G",
   },
   "3-4": {
     1: "A",
@@ -240,7 +243,7 @@ export const MAP_NODE_LABELS: Partial<Record<string, Partial<Record<number, stri
     18: "",
     19: "",
     20: "H",
-    21: "",
+    21: "J",
     22: "J",
     24: "",
     23: ""

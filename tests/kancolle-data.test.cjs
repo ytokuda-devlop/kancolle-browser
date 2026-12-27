@@ -226,6 +226,36 @@ test('CDPの同一requestIdをセッション別に処理し、base64応答とIP
   assert.equal(notifications.length, 2);
 });
 
+test('秋刀魚の特別拡張任務は達成フラグ、未装備の機体、資材を照合する', () => {
+  const store = load(storeCode);
+  const quest = { api_no: 1144, api_state: 2, api_progress_flag: 2 };
+  const items = [{ api_id: 68, api_count: 20 }, { api_id: 77, api_count: 2 }, { api_id: 104, api_count: 2 }];
+  const progress = () => store.getFormattedQuests()[0].progress;
+  store.updateQuestList({ api_list: [quest] });
+  store.updateMaterials([{ api_id: 7, api_value: 60 }]);
+  store.updateUseItems(items);
+  store.updateSlotItems([
+    { api_id: 10, api_slotitem_id: 546, api_level: 8 },
+    { api_id: 11, api_slotitem_id: 55 },
+    { api_id: 12, api_slotitem_id: 55 }
+  ]);
+  assert.equal(progress(), 80);
+  store.updateQuestList({ api_list: [quest], api_c_list: [{ api_no: 1144, api_c_flag: 1 }] });
+  assert.equal(progress(), 100);
+  store.updateUseItems(items.slice(0, 2));
+  assert.equal(progress(), 80);
+  store.updateUseItems(items);
+  store.ships[1] = { slots: [11], slotEx: -1 };
+  assert.equal(progress(), 50);
+  store.ships[1] = { slots: [], slotEx: 10 };
+  assert.equal(progress(), 0);
+  delete store.ships[1];
+  store.updateSlotItems([{ api_id: 10, api_slotitem_id: 546, api_level: 7 }], false);
+  assert.equal(progress(), 0);
+  store.updateQuestList({ api_list: [{ ...quest, api_state: 3 }] });
+  assert.equal(progress(), 100);
+});
+
 test('母港で任務の全ページを取得し、途中失敗時は既存任務を保持して再試行する', async () => {
   const { setupApiCapture, runtime } = loadCapture();
   const notifications = [];

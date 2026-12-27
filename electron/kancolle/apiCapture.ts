@@ -528,8 +528,13 @@ async function handleKcsApiResponse(url: string, body: string, postData = ''): P
       updatedMaterial = await refreshRecord(url, requestParams) || updatedMaterial;
     } else if (pathname === '/kcsapi/api_req_kousyou/remodel_slot') {
       // 改修失敗時も資材は消費されるため、改修成否にかかわらず実行後の残量を反映する。
-      if (apiData && Array.isArray((apiData as ApiRemodelSlot).api_after_material)) {
-        kancolleStore.updateMaterials((apiData as ApiRemodelSlot).api_after_material);
+      const remodel = apiData as ApiRemodelSlot | null;
+      if (remodel?.api_after_slot) {
+        kancolleStore.updateSlotItems([remodel.api_after_slot], false);
+        updated = true;
+      }
+      if (Array.isArray(remodel?.api_after_material)) {
+        kancolleStore.updateMaterials(remodel.api_after_material);
         updatedMaterial = true;
       }
     } else if (pathname.includes('/api_req_kousyou/destroyitem')) {
@@ -595,8 +600,8 @@ async function handleKcsApiResponse(url: string, body: string, postData = ''): P
       // プリセット展開時は変更後のデッキがレスポンスに含まれる。
       kancolleStore.updateDeck(Array.isArray(apiData) ? apiData as ApiDeck[] : [apiData as ApiDeck]);
       updated = true;
-    } else if (pathname.includes('/api_req_member/itemuse_cond')) {
-      // 間宮・伊良湖使用後は、続く ship2 では個数を取得できないため明示的に再取得する。
+    } else if (pathname.includes('/api_req_member/itemuse')) {
+      // 保有アイテムの使用後は、消費後の個数を再取得する。
       updatedMaterial = await refreshUseItems(url, requestParams);
     } else if (
       pathname.includes('/api_req_kaisou/slotset') ||
@@ -639,7 +644,7 @@ async function handleKcsApiResponse(url: string, body: string, postData = ''): P
     if (updatedKdock) {
       sendKdockDataToUi();
     }
-    if (updatedQuest) {
+    if (updatedQuest || ((updated || updatedMaterial) && kancolleStore.quests[1144]?.state === 2)) {
       sendQuestDataToUi();
     }
     if (updatedSortie) {

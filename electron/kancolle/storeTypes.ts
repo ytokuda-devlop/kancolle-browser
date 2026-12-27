@@ -25,7 +25,7 @@ export interface StoreState {
   slotItems: Record<number, { slotitemId: number; level: number; alv: number }>;
   ndocks: Omit<NdockData, 'shipName'>[];
   kdocks: KdockData[];
-  quests: Record<number, { id: number; name: string; state: number; progressFlag: number }>;
+  quests: Record<number, { id: number; name: string; state: number; progressFlag: number; completionFlag?: number }>;
   questPages: Record<number, number[]>;
   sortie: SortieData | null;
   materials: Record<number, number>;

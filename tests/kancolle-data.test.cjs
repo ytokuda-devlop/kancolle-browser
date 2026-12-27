@@ -226,6 +226,36 @@ test('CDPの同一requestIdをセッション別に処理し、base64応答とIP
   assert.equal(notifications.length, 2);
 });
 
+test('秋刀魚の特別拡張任務は達成フラグ、未装備の機体、資材を照合する', () => {
+  const store = load(storeCode);
+  const quest = { api_no: 1144, api_state: 2, api_progress_flag: 2 };
+  const items = [{ api_id: 68, api_count: 20 }, { api_id: 77, api_count: 2 }, { api_id: 104, api_count: 2 }];
+  const progress = () => store.getFormattedQuests()[0].progress;
+  store.updateQuestList({ api_list: [quest] });
+  store.updateMaterials([{ api_id: 7, api_value: 60 }]);
+  store.updateUseItems(items);
+  store.updateSlotItems([
+    { api_id: 10, api_slotitem_id: 546, api_level: 8 },
+    { api_id: 11, api_slotitem_id: 55 },
+    { api_id: 12, api_slotitem_id: 55 }
+  ]);
+  assert.equal(progress(), 80);
+  store.updateQuestList({ api_list: [quest], api_c_list: [{ api_no: 1144, api_c_flag: 1 }] });
+  assert.equal(progress(), 100);
+  store.updateUseItems(items.slice(0, 2));
+  assert.equal(progress(), 80);
+  store.updateUseItems(items);
+  store.ships[1] = { slots: [11], slotEx: -1 };
+  assert.equal(progress(), 50);
+  store.ships[1] = { slots: [], slotEx: 10 };
+  assert.equal(progress(), 0);
+  delete store.ships[1];
+  store.updateSlotItems([{ api_id: 10, api_slotitem_id: 546, api_level: 7 }], false);
+  assert.equal(progress(), 0);
+  store.updateQuestList({ api_list: [{ ...quest, api_state: 3 }] });
+  assert.equal(progress(), 100);
+});
+
 test('母港で任務の全ページを取得し、途中失敗時は既存任務を保持して再試行する', async () => {
   const { setupApiCapture, runtime } = loadCapture();
   const notifications = [];
@@ -432,13 +462,14 @@ test('CDPはiframeの地図JSONを捕捉し、UI Consoleへのログと出撃照
 });
 
 
-test('装備開発の成功・失敗後に保有装備数・資源・開発資材の確定値を通知し、APIエラー時は更新しない', async () => {
+test('装備開発後と艦娘改造後に保有装備数を通知し、APIエラー時は更新しない', async () => {
   const { setupApiCapture, runtime } = loadCapture();
   const notifications = [];
   const requests = [];
   let onMessage;
   let currentBody;
   let remaining = [1000, 1000, 1000, 1000, 10, 10, 10, 10];
+  let ownedSlotItems = 21;
   runtime.mainWindow = { webContents: { send: (channel, data) => {
     if (channel === 'kancolle:material-data') notifications.push(plain(data));
   } } };
@@ -448,7 +479,7 @@ test('装備開発の成功・失敗後に保有装備数・資源・開発資�
       requests.push({ url, options });
       return { text: async () => 'svdata=' + JSON.stringify({ api_result: 1,
         api_data: url.endsWith('/record')
-          ? { api_ship: [10, 100], api_slotitem: [21, 200] }
+          ? { api_ship: [10, 100], api_slotitem: [ownedSlotItems, 200] }
           : remaining.map((value, index) => ({ api_id: index + 1, api_value: value }))
       }) };
     } }
@@ -491,6 +522,17 @@ test('装備開発の成功・失敗後に保有装備数・資源・開発資�
   assert.equal(requests.length, 4);
   assert.equal(notifications.length, 3);
   assert.equal(notifications.at(-1).slotItemCount, 21);
+
+  await receive('api_req_kaisou/remodeling', null, 0);
+  assert.equal(requests.length, 4);
+  assert.equal(notifications.length, 3);
+
+  ownedSlotItems = 23;
+  await receive('api_req_kaisou/remodeling', null);
+  assert.equal(requests.length, 5);
+  assert.equal(requests.at(-1).url, 'https://example.test/kcsapi/api_get_member/record');
+  assert.equal(notifications.length, 4);
+  assert.equal(notifications.at(-1).slotItemCount, 23);
 });
 
 test('近代化改修で素材艦・装備の消費を保有数通知へ反映し、装備を残す指定と改修不成功も扱う', async () => {

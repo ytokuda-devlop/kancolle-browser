@@ -80,6 +80,7 @@ export interface KdockData {
   id: number;
   state: number;
   createdShipId: number;
+  createdShipName?: string;
   /** 完了時刻（Unix時刻・ミリ秒）。 */
   completeTime: number;
 }

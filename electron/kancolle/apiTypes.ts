@@ -59,6 +59,7 @@ export interface ApiQuest {
 }
 export interface ApiQuestList {
   api_list?: (ApiQuest | number | null)[];
+  api_c_list?: ({ api_no: number; api_c_flag: number } | null)[];
   api_disp_page?: number;
   api_page_count?: number;
 }
@@ -100,7 +101,10 @@ export interface ApiSortie {
 export interface ApiSlotExchange { api_slot?: number[] }
 export interface ApiGetShip extends ApiSlotItems { api_ship?: ApiShip }
 export interface ApiPowerup { api_ship?: ApiShip; api_deck?: ApiDeck[] }
-export interface ApiRemodelSlot { api_after_material?: ApiMaterials }
+export interface ApiRemodelSlot {
+  api_after_material?: ApiMaterials;
+  api_after_slot?: ApiSlotItem;
+}
 
 /** JSONの境界はunknown。エンドポイント判定後に利用するレスポンス型を選ぶ。 */
 export interface ApiResponse<T = unknown> {

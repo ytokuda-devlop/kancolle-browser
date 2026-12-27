@@ -35,6 +35,9 @@ function ConstructionDockPanel({ docks, now }: Props) {
           if (isLocked) stateText = '未開放';
           else if (isComplete) stateText = '受取待ち';
           else if (isBuilding) stateText = '建造中';
+          if ((isBuilding || isComplete) && dock.createdShipName) {
+            stateText = `${dock.createdShipName}　${stateText}`;
+          }
 
           return (
             <div key={dock.id} className="panel-row">

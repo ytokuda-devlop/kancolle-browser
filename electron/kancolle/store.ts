@@ -12,6 +12,7 @@ const AIRCRAFT_ITEM_TYPES = new Set([
   6, 7, 8, 9, 10, 11, 25, 26, 41, 45, 47, 48, 49, 53, 56, 57, 58, 59, 94
 ]);
 const SLOT_ITEM_RESERVED_CAPACITY = 3;
+const SANMA_EXPANSION_QUEST_ID = 1144;
 
 // 艦これのデータを管理するデータストア
 const initialState: StoreState = {
@@ -67,6 +68,7 @@ const kancolleStore = {
   },
 
   updateUseItems(apiUseItems: ApiUseItem | ApiUseItem[] | null | undefined): void {
+    if (Array.isArray(apiUseItems)) this.useItems = {};
     const items = Array.isArray(apiUseItems) ? apiUseItems : [apiUseItems];
     // 保有数0のアイテムがレスポンスから省略されても古い値を残さない。
     this.useItems[54] = 0;
@@ -626,7 +628,8 @@ const kancolleStore = {
         id,
         name: quest.api_title || `任務 ${id}`,
         state: quest.api_state,
-        progressFlag: quest.api_progress_flag || 0
+        progressFlag: quest.api_progress_flag || 0,
+        completionFlag: apiData.api_c_list?.find(entry => Number(entry?.api_no) === id)?.api_c_flag
       };
     });
 
@@ -779,8 +782,30 @@ const kancolleStore = {
       id: d.id,
       state: d.state,
       createdShipId: d.createdShipId,
+      createdShipName: this.shipsMaster[d.createdShipId]?.name,
       completeTime: d.completeTime
     }));
+  },
+
+  getSanmaExpansionProgress(): QuestData['progress'] {
+    const quest = this.quests[SANMA_EXPANSION_QUEST_ID];
+    const equippedIds = new Set(Object.values(this.ships).flatMap(ship => [...ship.slots, ship.slotEx]));
+    const unequipped = Object.entries(this.slotItems).filter(([id]) => !equippedIds.has(Number(id)));
+    const hasShinden = unequipped.some(([, item]) => item.slotitemId === 546 && item.level >= 8);
+    const hasShiden = unequipped.filter(([, item]) => item.slotitemId === 55).length >= 2;
+
+    if (quest.progressFlag === 2 && hasShinden && hasShiden) {
+      // 秋刀魚、新型航空兵装資材、工廠資源、開発資材の保有数を照合する。
+      if (
+        quest.completionFlag === 1 &&
+        (this.useItems[68] ?? 0) >= 20 &&
+        (this.useItems[77] ?? 0) >= 2 &&
+        (this.useItems[104] ?? 0) >= 2 &&
+        (this.materials[7] ?? 0) >= 60
+      ) return 100;
+      return 80;
+    }
+    return hasShinden && (quest.progressFlag === 1 || quest.progressFlag === 2) ? 50 : 0;
   },
 
   getFormattedQuests(): QuestData[] {
@@ -789,6 +814,7 @@ const kancolleStore = {
       .map(quest => {
         let progress: QuestData['progress'] = 0;
         if (quest.state === 3) progress = 100;
+        else if (quest.id === SANMA_EXPANSION_QUEST_ID && quest.state === 2) progress = this.getSanmaExpansionProgress();
         else if (quest.progressFlag === 2) progress = 80;
         else if (quest.progressFlag === 1) progress = 50;
 
